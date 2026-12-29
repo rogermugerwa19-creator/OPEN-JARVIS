@@ -1,4 +1,4 @@
-name: Import OpenJarvis upstream
+name: Import and customize OpenJarvis
 
 on:
   push:
@@ -12,17 +12,72 @@ jobs:
     if: ${{ !contains(github.event.head_commit.message, '[sync]') }}
     runs-on: ubuntu-latest
     steps:
-      - name: Check out upstream OpenJarvis
+      - name: Check out this repository
         uses: actions/checkout@v4
         with:
-          repository: open-jarvis/OpenJarvis
-          ref: main
           fetch-depth: 0
-          path: upstream
-      - name: Push upstream source into this repository
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Import original OpenJarvis and apply Midcrush setup
         run: |
-          cd upstream
-          git remote add destination https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git
-          git push --force destination HEAD:main -o ci.skip
+          git clone --depth 1 https://github.com/open-jarvis/OpenJarvis.git upstream
+          rsync -a --delete --exclude='.git' --exclude='.github/workflows/' upstream/ ./
+          rm -rf upstream
+
+          cat > README.md <<'EOF'
+          # Midcrush Jarvis
+
+          Midcrush Jarvis is a Gemini-powered customization of [OpenJarvis](https://github.com/open-jarvis/OpenJarvis). The original OpenJarvis architecture and features are retained; Google Gemini is the configured AI provider. Ollama is not required.
+
+          ## Windows 11 setup
+
+          Requirements: Python 3.11–3.13 and Git.
+
+          1. Install Git and Python 3.12.
+          2. Install uv: powershell command: irm https://astral.sh/uv/install.ps1 | iex
+          3. Clone this repository and enter its folder.
+          4. Install Gemini support: uv sync --extra inference-google
+          5. Set your Google AI Studio key in PowerShell: $env:GOOGLE_API_KEY="YOUR_KEY"
+          6. Initialize Jarvis: uv run jarvis init
+
+          Keep your API key private. Never commit it.
+
+          Upstream documentation: https://open-jarvis.github.io/OpenJarvis/
+          EOF
+
+          cat > MIDCRUSH.md <<'EOF'
+          # Midcrush Jarvis defaults
+
+          - AI provider: Google Gemini
+          - Engine: Google (google)
+          - Required environment variable: GOOGLE_API_KEY
+          - Install extra: inference-google
+          - Ollama: not required.
+
+          Keep API credentials outside the repository. OpenJarvis remains the source of the application architecture and features.
+          EOF
+
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("configs/openjarvis/config.toml")
+          s = p.read_text(encoding="utf-8")
+          s = s.replace('default = "vllm"', 'default = "google"', 1)
+          s = s.replace('default_model = "zai-org/GLM-4.7-Flash"   # HuggingFace model ID', 'default_model = "gemini-2.5-flash"')
+          s = s.replace('fallback_model = "glm-4.7-flash"          # Catalog alias fallback', 'fallback_model = "gemini-2.5-flash"')
+          s = s.replace('preferred_engine = "vllm"                 # MoE model, vLLM is best for A100s', 'preferred_engine = "google"')
+          s = s.replace('provider = "local"                        # Running locally on this machine', 'provider = "google"')
+          p.write_text(s, encoding="utf-8")
+          PY
+
+          if [ -f .gitignore ]; then
+            printf '\n# Local credentials\n.env\n.env.*\n!.env.example\n' >> .gitignore
+          else
+            printf '.env\n.env.*\n!.env.example\n' > .gitignore
+          fi
+          cat > .env.example <<'EOF'
+          GOOGLE_API_KEY=
+          EOF
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "[sync] Import OpenJarvis and configure Midcrush Gemini"
+          git push --force origin HEAD:main
