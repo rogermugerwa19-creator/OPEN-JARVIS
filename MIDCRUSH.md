@@ -1,9 +1,11 @@
 # Midcrush Jarvis defaults
 
 - AI provider: Google Gemini
-- Engine: Google (google)
+- Inference engine: cloud
+- Default model: gemini-2.5-flash
 - Required environment variable: GOOGLE_API_KEY
-- Install extra: inference-google
-- Ollama: not required.
+- Install extra: uv sync --extra inference-google
+- No local model download or Ollama installation is required.
 
-Keep API credentials outside the repository. OpenJarvis remains the source of the application architecture and features.
+Ollama remains an optional upstream integration, but is not offered by the Midcrush setup flow.
+Keep API credentials outside the repository.

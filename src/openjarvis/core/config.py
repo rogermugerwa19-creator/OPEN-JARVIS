@@ -264,25 +264,8 @@ def detect_hardware() -> HardwareInfo:
 
 
 def recommend_engine(hw: HardwareInfo) -> str:
-    """Suggest the best inference engine for the detected hardware."""
-    gpu = hw.gpu
-    if gpu is None:
-        return "llamacpp"
-    if gpu.vendor == "apple":
-        return "mlx"
-    if gpu.vendor == "nvidia":
-        # Datacenter cards (A100, H100, L40, etc.) → vllm; consumer → ollama
-        datacenter_keywords = ("A100", "H100", "H200", "L40", "A10", "A30")
-        if any(kw in gpu.name for kw in datacenter_keywords):
-            return "vllm"
-        return "ollama"
-    if gpu.vendor == "amd":
-        # Datacenter cards (MI300, MI325, MI350, MI355) → vllm; consumer → lemonade
-        amd_datacenter_keywords = ("MI300", "MI325", "MI350", "MI355")
-        if any(kw in gpu.name for kw in amd_datacenter_keywords):
-            return "vllm"
-        return "lemonade"
-    return "llamacpp"
+    """Use Google Gemini Cloud as the default Midcrush Jarvis engine."""
+    return "cloud"
 
 
 def _available_memory_gb(hw: HardwareInfo) -> float:
@@ -315,6 +298,9 @@ def recommend_model(hw: HardwareInfo, engine: str) -> str:
     For other local engines, use the generic Qwen3.5 tier mapping.
     """
     from openjarvis.intelligence.model_catalog import BUILTIN_MODELS
+
+    if engine == "cloud":
+        return "gemini-2.5-flash"
 
     available_gb = _available_memory_gb(hw)
     if available_gb <= 0:
@@ -2210,6 +2196,7 @@ default = "{engine}"
 {engine_host_section}
 [intelligence]
 default_model = "{model}"
+provider = "google"
 
 [agent]
 default_agent = "simple"
@@ -2300,9 +2287,6 @@ def generate_default_toml(
 [engine]
 default = "{engine}"
 
-[engine.ollama]
-host = "http://localhost:11434"
-
 [engine.vllm]
 host = "http://localhost:8000"
 
@@ -2339,7 +2323,7 @@ fallback_model = ""
 # checkpoint_path = ""         # Checkpoint/adapter path
 # quantization = "none"        # none, fp8, int8, int4, gguf_q4, gguf_q8
 # preferred_engine = ""        # Override engine for this model (e.g., "vllm")
-# provider = ""                # local, openai, anthropic, google
+provider = "google"             # Midcrush Gemini provider
 temperature = 0.7
 max_tokens = 1024
 # top_p = 0.9
