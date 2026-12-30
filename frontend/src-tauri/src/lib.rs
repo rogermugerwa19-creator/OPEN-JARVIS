@@ -4233,6 +4233,28 @@ mod tests {
     }
 
     #[test]
+    fn boot_plan_cloud_uses_gemini_without_local_model_setup() {
+        let cfg = InferenceConfig {
+            kind: SourceKind::Cloud,
+            confirmed: false,
+            model: Some("gemini-2.5-flash".into()),
+            ..Default::default()
+        };
+        let plan = boot_plan(&cfg, 16.0);
+        assert!(!plan.launch_ollama);
+        assert!(plan.model_to_pull.is_none());
+        assert!(plan.engine_host.is_none());
+        assert!(plan
+            .serve_args
+            .windows(2)
+            .any(|w| w == ["--engine", "cloud"]));
+        assert!(plan
+            .serve_args
+            .windows(2)
+            .any(|w| w == ["--model", "gemini-2.5-flash"]));
+    }
+
+    #[test]
     fn boot_plan_custom_skips_ollama_and_sets_engine_host() {
         let cfg = InferenceConfig {
             kind: SourceKind::Custom,
