@@ -23,48 +23,90 @@ jobs:
           rm -rf /tmp/openjarvis-upstream
 
           cat > README.md <<'EOF'
-          # Midcrush Jarvis
+# Midcrush Jarvis
 
-          Midcrush Jarvis is a Gemini-powered customization of [OpenJarvis](https://github.com/open-jarvis/OpenJarvis). The original OpenJarvis architecture and features are retained; Google Gemini is the configured AI provider. Ollama is not required.
+Midcrush Jarvis is a Gemini-powered customization of OpenJarvis. It uses Google Gemini through the Cloud inference engine. No local model server or model download is required.
 
-          ## Windows 11 setup
+## Windows 11 setup
 
-          Requirements: Python 3.11–3.13 and Git.
+Requirements: Python 3.11–3.13 and Git.
 
-          1. Install Git and Python 3.12.
-          2. Install uv: powershell command: irm https://astral.sh/uv/install.ps1 | iex
-          3. Clone this repository and enter its folder.
-          4. Install Gemini support: uv sync --extra inference-google
-          5. Set your Google AI Studio key in PowerShell: $env:GOOGLE_API_KEY="YOUR_KEY"
-          6. Initialize Jarvis: uv run jarvis init
+1. Install Git and Python 3.12.
+2. Install uv in PowerShell: irm https://astral.sh/uv/install.ps1 | iex
+3. Clone this repository and open its folder in PowerShell.
+4. Install Gemini support: uv sync --extra inference-google
+5. Set your key: $env:GOOGLE_API_KEY = YOUR_GEMINI_API_KEY
+6. Initialize: uv run jarvis init --engine cloud --no-download
+7. Test: uv run jarvis ask Hello
 
-          Keep your API key private. Never commit it.
-
-          Upstream documentation: https://open-jarvis.github.io/OpenJarvis/
-          EOF
+Keep your API key private. Never commit it.
+EOF
 
           cat > MIDCRUSH.md <<'EOF'
-          # Midcrush Jarvis defaults
+# Midcrush Jarvis defaults
 
-          - AI provider: Google Gemini
-          - Engine: Google (google)
-          - Required environment variable: GOOGLE_API_KEY
-          - Install extra: inference-google
-          - Ollama: not required.
+- AI provider: Google Gemini
+- Inference engine: cloud
+- Default model: gemini-2.5-flash
+- Required environment variable: GOOGLE_API_KEY
+- Install extra: uv sync --extra inference-google
+- No local model download or Ollama installation is required.
 
-          Keep API credentials outside the repository. OpenJarvis remains the source of the application architecture and features.
-          EOF
+Ollama remains an optional upstream integration, but is not offered by the Midcrush setup flow.
+Keep API credentials outside the repository.
+EOF
 
           python - <<'PY'
           from pathlib import Path
-          p = Path("configs/openjarvis/config.toml")
-          s = p.read_text(encoding="utf-8")
-          s = s.replace('default = "vllm"', 'default = "google"', 1)
+
+          def once(text, old, new, label):
+              if old not in text:
+                  raise SystemExit(f'Expected upstream text not found: {label}')
+              return text.replace(old, new, 1)
+
+          p = Path('src/openjarvis/cli/init_cmd.py')
+          s = p.read_text(encoding='utf-8')
+          s = once(s, 'from openjarvis.cli.model import find_model_spec, hf_download, ollama_pull', 'from openjarvis.cli.model import find_model_spec, hf_download', 'Ollama import')
+          s = s.replace('from openjarvis.core.ollama_host import ollama_host_from_env\n', '')
+          s = once(s, '_SUPPORTED_ENGINES = [\n    "ollama",', '_SUPPORTED_ENGINES = [\n    "cloud",', 'init engine choices')
+          s = s.replace('        "ollama": "http://localhost:11434/api/tags",\n', '')
+          cloud_steps = '''    steps: dict[str, str] = {
+        "cloud": (
+            "Next steps:\\n\\n"
+            "  1. Set GOOGLE_API_KEY in PowerShell.\\n"
+            "  2. Use the Google Gemini provider and your Gemini model.\\n"
+            "  3. Try it out:\\n"
+            '     jarvis ask "Hello"\\n\\n'
+            "  Run jarvis doctor to verify your setup."
+        ),
+'''
+          s = once(s, '    steps: dict[str, str] = {\n', cloud_steps, 'Cloud setup instructions')
+          s = once(s, '    return steps.get(engine, steps["ollama"])', '    return steps.get(engine, steps["cloud"])', 'default next steps')
+          s = once(s, '    if engine == "ollama":\n        ollama_pull(ollama_host_from_env(), model, console)\n    elif engine == "llamacpp":', '    if engine == "llamacpp":', 'Ollama model download')
+          p.write_text(s, encoding='utf-8')
+
+          p = Path('src/openjarvis/core/config.py')
+          s = p.read_text(encoding='utf-8')
+          a = s.index('def recommend_engine(hw: HardwareInfo) -> str:')
+          b = s.index('\n\ndef _available_memory_gb', a)
+          s = s[:a] + 'def recommend_engine(hw: HardwareInfo) -> str:\n    """Use Google Gemini Cloud as the default Midcrush Jarvis engine."""\n    return "cloud"\n' + s[b:]
+          a = s.index('def recommend_model(hw: HardwareInfo, engine: str) -> str:')
+          b = s.index('    available_gb = _available_memory_gb(hw)', a)
+          s = s[:b] + '    if engine == "cloud":\n        return "gemini-2.5-flash"\n\n' + s[b:]
+          s = once(s, 'default_model = "{model}"\n\n[agent]', 'default_model = "{model}"\nprovider = "google"\n\n[agent]', 'minimal Gemini provider')
+          s = s.replace('[engine.ollama]\nhost = "http://localhost:11434"\n\n', '')
+          s = s.replace('# provider = ""                # local, openai, anthropic, google', 'provider = "google"             # Midcrush Gemini provider')
+          p.write_text(s, encoding='utf-8')
+
+          p = Path('configs/openjarvis/config.toml')
+          s = p.read_text(encoding='utf-8')
+          s = s.replace('default = "vllm"', 'default = "cloud"', 1)
           s = s.replace('default_model = "zai-org/GLM-4.7-Flash"   # HuggingFace model ID', 'default_model = "gemini-2.5-flash"')
           s = s.replace('fallback_model = "glm-4.7-flash"          # Catalog alias fallback', 'fallback_model = "gemini-2.5-flash"')
-          s = s.replace('preferred_engine = "vllm"                 # MoE model, vLLM is best for A100s', 'preferred_engine = "google"')
+          s = s.replace('preferred_engine = "vllm"                 # MoE model, vLLM is best for A100s', 'preferred_engine = "cloud"')
           s = s.replace('provider = "local"                        # Running locally on this machine', 'provider = "google"')
-          p.write_text(s, encoding="utf-8")
+          s = s.replace('[engine.ollama]\nhost = "http://localhost:11434"\n\n', '')
+          p.write_text(s, encoding='utf-8')
           PY
 
           if [ -f .gitignore ]; then
@@ -73,8 +115,8 @@ jobs:
             printf '.env\n.env.*\n!.env.example\n' > .gitignore
           fi
           cat > .env.example <<'EOF'
-          GOOGLE_API_KEY=
-          EOF
+GOOGLE_API_KEY=
+EOF
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
