@@ -23,37 +23,37 @@ jobs:
           rm -rf /tmp/openjarvis-upstream
 
           cat > README.md <<'EOF'
-# Midcrush Jarvis
-
-Midcrush Jarvis is a Gemini-powered customization of OpenJarvis. It uses Google Gemini through the Cloud inference engine. No local model server or model download is required.
-
-## Windows 11 setup
-
-Requirements: Python 3.11–3.13 and Git.
-
-1. Install Git and Python 3.12.
-2. Install uv in PowerShell: irm https://astral.sh/uv/install.ps1 | iex
-3. Clone this repository and open its folder in PowerShell.
-4. Install Gemini support: uv sync --extra inference-google
-5. Set your key: $env:GOOGLE_API_KEY = YOUR_GEMINI_API_KEY
-6. Initialize: uv run jarvis init --engine cloud --no-download
-7. Test: uv run jarvis ask Hello
-
-Keep your API key private. Never commit it.
+          # Midcrush Jarvis
+          
+          Midcrush Jarvis is a Gemini-powered customization of OpenJarvis. It uses Google Gemini through the Cloud inference engine. No local model server or model download is required.
+          
+          ## Windows 11 setup
+          
+          Requirements: Python 3.11–3.13 and Git.
+          
+          1. Install Git and Python 3.12.
+          2. Install uv in PowerShell: irm https://astral.sh/uv/install.ps1 | iex
+          3. Clone this repository and open its folder in PowerShell.
+          4. Install Gemini support: uv sync --extra inference-google
+          5. Set your key: $env:GOOGLE_API_KEY = YOUR_GEMINI_API_KEY
+          6. Initialize: uv run jarvis init --engine cloud --no-download
+          7. Test: uv run jarvis ask Hello
+          
+          Keep your API key private. Never commit it.
 EOF
 
           cat > MIDCRUSH.md <<'EOF'
-# Midcrush Jarvis defaults
-
-- AI provider: Google Gemini
-- Inference engine: cloud
-- Default model: gemini-2.5-flash
-- Required environment variable: GOOGLE_API_KEY
-- Install extra: uv sync --extra inference-google
-- No local model download or Ollama installation is required.
-
-Ollama remains an optional upstream integration, but is not offered by the Midcrush setup flow.
-Keep API credentials outside the repository.
+          # Midcrush Jarvis defaults
+          
+          - AI provider: Google Gemini
+          - Inference engine: cloud
+          - Default model: gemini-2.5-flash
+          - Required environment variable: GOOGLE_API_KEY
+          - Install extra: uv sync --extra inference-google
+          - No local model download or Ollama installation is required.
+          
+          Ollama remains an optional upstream integration, but is not offered by the Midcrush setup flow.
+          Keep API credentials outside the repository.
 EOF
 
           python - <<'PY'
@@ -115,7 +115,7 @@ EOF
             printf '.env\n.env.*\n!.env.example\n' > .gitignore
           fi
           cat > .env.example <<'EOF'
-GOOGLE_API_KEY=
+          GOOGLE_API_KEY=
 EOF
 
           git config user.name "github-actions[bot]"
