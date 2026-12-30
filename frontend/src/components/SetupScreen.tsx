@@ -12,7 +12,7 @@ import { isEmbedOnlyModel } from '../lib/model-capabilities';
 import { InferenceRecoveryButton, InferenceSourceSetup } from './InferenceSourceSetup';
 
 const STEPS = [
-  { key: 'ollama_ready', label: 'Inference Engine', icon: Cpu, detail: 'Starting Ollama...' },
+  { key: 'ollama_ready', label: 'Inference Engine', icon: Cpu, detail: 'Starting inference...' },
   { key: 'model_ready', label: 'AI Model', icon: Database, detail: 'Loading model...' },
   { key: 'server_ready', label: 'API Server', icon: Server, detail: 'Starting server...' },
 ] as const;
@@ -174,26 +174,34 @@ export function SetupScreen({ onReady }: { onReady: () => void }) {
             <Cpu size={32} />
           </div>
           <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--color-text)' }}>
-            OpenJarvis
+            Midcrush Jarvis
           </h1>
           <p className="text-sm" style={{ color: 'var(--color-text-secondary)' }}>
             {!statusChecked
               ? 'Checking your saved setup...'
-              : status?.source === 'custom'
-                ? 'Connecting to your AI server...'
-                : 'Setting up your local AI...'}
+              : status?.source === 'cloud'
+                ? 'Connecting to Google Gemini...'
+                : status?.source === 'custom'
+                  ? 'Connecting to your AI server...'
+                  : 'Setting up your local AI...'}
           </p>
         </div>
 
         {/* Steps */}
         <div className="flex flex-col gap-2 mb-8">
-          {(status?.source === 'custom'
+          {(status?.source === 'cloud'
             ? [
-                { key: 'ollama_ready' as const, label: 'Inference Engine', icon: Cpu, detail: 'Connecting to your server...' },
-                { key: 'model_ready' as const, label: 'Endpoint', icon: Database, detail: 'Checking endpoint...' },
-                { key: 'server_ready' as const, label: 'API Server', icon: Server, detail: 'Starting server...' },
+                { key: 'ollama_ready' as const, label: 'Gemini Cloud', icon: Cpu, detail: 'Connecting to Google Gemini...' },
+                { key: 'model_ready' as const, label: 'Gemini Model', icon: Database, detail: 'Preparing Gemini model...' },
+                { key: 'server_ready' as const, label: 'API Server', icon: Server, detail: 'Starting API server...' },
               ]
-            : STEPS
+            : status?.source === 'custom'
+              ? [
+                  { key: 'ollama_ready' as const, label: 'Inference Engine', icon: Cpu, detail: 'Connecting to your server...' },
+                  { key: 'model_ready' as const, label: 'Endpoint', icon: Database, detail: 'Checking endpoint...' },
+                  { key: 'server_ready' as const, label: 'API Server', icon: Server, detail: 'Starting server...' },
+                ]
+              : STEPS
           ).map((step) => (
             <StepRow
               key={step.key}
