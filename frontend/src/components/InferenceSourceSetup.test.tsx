@@ -2,7 +2,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import {
   CustomEndpointSetup,
-  GeminiSetup,
   InferenceRecoveryButton,
   InferenceSourceChooser,
   OllamaConsent,
@@ -17,23 +16,16 @@ describe('first-run inference source navigation', () => {
     expect(inferenceSetupReducer('ollama', 'back')).toBe('choose');
   });
 
-  it('routes Gemini setup through the source chooser', () => {
-    expect(inferenceSetupReducer('choose', 'choose_gemini')).toBe('gemini');
-    expect(inferenceSetupReducer('gemini', 'back')).toBe('choose');
-  });
-
   it('lets custom endpoint setup cancel safely back to the chooser', () => {
     expect(inferenceSetupReducer('choose', 'choose_custom')).toBe('custom');
     expect(inferenceSetupReducer('custom', 'back')).toBe('choose');
   });
 
-  it('renders Gemini and the optional compatible-server source without starting either', () => {
+  it('renders both sources without claiming either has started', () => {
     const html = renderToStaticMarkup(<InferenceSourceChooser onChoose={vi.fn()} />);
 
-    expect(html).toContain('Google Gemini Cloud');
-    expect(html).toContain('Other compatible server');
-    expect(html).not.toContain('Local Ollama');
-    expect(html).toContain('Connect with your Gemini API key');
+    expect(html).toContain('Local Ollama');
+    expect(html).toContain('OpenAI-compatible server');
     expect(html).toContain('Nothing is installed, started, or downloaded until you confirm');
     expect(html).not.toContain('Starting local setup');
   });
@@ -48,17 +40,6 @@ describe('first-run inference source navigation', () => {
     expect(html).toContain('Going back leaves Ollama stopped');
     expect(html).toContain('Use Ollama and continue');
     expect(html).toContain('Back');
-  });
-
-  it('requires a Gemini API key and provides a default cloud model', () => {
-    const html = renderToStaticMarkup(
-      <GeminiSetup onCancel={vi.fn()} onConfirm={vi.fn()} />,
-    );
-
-    expect(html).toContain('Gemini API key');
-    expect(html).toContain('gemini-2.5-flash');
-    expect(html).toContain('Save key and connect');
-    expect(html).toContain('secure credential storage');
   });
 
   it('requires endpoint coordinates and keeps an explicit cancel control', () => {
