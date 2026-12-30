@@ -71,15 +71,15 @@ jobs:
           s = once(s, '_SUPPORTED_ENGINES = [\n    "ollama",', '_SUPPORTED_ENGINES = [\n    "cloud",', 'init engine choices')
           s = s.replace('        "ollama": "http://localhost:11434/api/tags",\n', '')
           cloud_steps = '''    steps: dict[str, str] = {
-        "cloud": (
-            "Next steps:\\n\\n"
-            "  1. Set GOOGLE_API_KEY in PowerShell.\\n"
-            "  2. Use the Google Gemini provider and your Gemini model.\\n"
-            "  3. Try it out:\\n"
-            '     jarvis ask "Hello"\\n\\n'
-            "  Run jarvis doctor to verify your setup."
-        ),
-'''
+                  "cloud": (
+                      "Next steps:\\n\\n"
+                      "  1. Set GOOGLE_API_KEY in PowerShell.\\n"
+                      "  2. Use the Google Gemini provider and your Gemini model.\\n"
+                      "  3. Try it out:\\n"
+                      '     jarvis ask "Hello"\\n\\n'
+                      "  Run jarvis doctor to verify your setup."
+                  ),
+          '''
           s = once(s, '    steps: dict[str, str] = {\n', cloud_steps, 'Cloud setup instructions')
           s = once(s, '    return steps.get(engine, steps["ollama"])', '    return steps.get(engine, steps["cloud"])', 'default next steps')
           s = once(s, '    if engine == "ollama":\n        ollama_pull(ollama_host_from_env(), model, console)\n    elif engine == "llamacpp":', '    if engine == "llamacpp":', 'Ollama model download')
