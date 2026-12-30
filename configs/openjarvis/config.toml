@@ -6,7 +6,7 @@
 [intelligence]
 default_model = "gemini-2.5-flash"
 fallback_model = "gemini-2.5-flash"
-preferred_engine = "cloud"
+preferred_engine = "google"
 provider = "google"
 quantization = "none"                     # Full precision, we have 640GB VRAM
 # Generation defaults for eval
@@ -40,7 +40,7 @@ enabled = true
 # PILLAR 4: Engine — The Inference Runtime
 # ═══════════════════════════════════════════════════════════════
 [engine]
-default = "cloud"
+default = "google"
 
 [engine.vllm]
 host = "http://localhost:8001"            # vLLM serving port
