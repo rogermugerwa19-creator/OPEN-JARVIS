@@ -15,7 +15,7 @@ from openjarvis.cli._analytics_consent import apply_analytics_choice
 from openjarvis.cli._banner import print_banner
 from openjarvis.cli._bootstrap import detect_cloud_keys
 from openjarvis.cli._presets import preset_search_paths, resolve_preset
-from openjarvis.cli.model import find_model_spec, hf_download
+from openjarvis.cli.model import find_model_spec, hf_download, ollama_pull
 from openjarvis.cli.scan_cmd import PrivacyScanner
 from openjarvis.core.config import (
     DEFAULT_CONFIG_DIR,
@@ -28,10 +28,11 @@ from openjarvis.core.config import (
     recommend_engine,
     recommend_model,
 )
+from openjarvis.core.ollama_host import ollama_host_from_env
 
 # Engines supported by ``jarvis init --engine``.
 _SUPPORTED_ENGINES = [
-    "cloud",
+    "ollama",
     "vllm",
     "sglang",
     "llamacpp",
@@ -47,6 +48,7 @@ def _detect_running_engines() -> list[str]:
     import httpx
 
     _PROBES: dict[str, str] = {
+        "ollama": "http://localhost:11434/api/tags",
         "vllm": "http://localhost:8000/v1/models",
         "sglang": "http://localhost:30000/v1/models",
         "llamacpp": "http://localhost:8080/v1/models",
@@ -70,14 +72,6 @@ def _next_steps_text(engine: str, model: str = "") -> str:
     """Return engine-specific next-steps guidance after init."""
     pull_model = model or "qwen3.5:2b"
     steps: dict[str, str] = {
-        "cloud": (
-            "Next steps:\\n\\n"
-            "  1. Set GOOGLE_API_KEY in PowerShell.\\n"
-            "  2. Use the Google Gemini provider and your Gemini model.\\n"
-            "  3. Try it out:\\n"
-            '     jarvis ask "Hello"\\n\\n'
-            "  Run `jarvis doctor` to verify your setup."
-        ),
         "ollama": (
             "Next steps:\n"
             "\n"
@@ -182,7 +176,7 @@ def _next_steps_text(engine: str, model: str = "") -> str:
             "  Run `jarvis doctor` to verify your setup."
         ),
     }
-    return steps.get(engine, steps["cloud"])
+    return steps.get(engine, steps["ollama"])
 
 
 def _quick_privacy_check(console: Console) -> None:
@@ -204,7 +198,9 @@ def _quick_privacy_check(console: Console) -> None:
 
 def _do_download(engine: str, model: str, spec, console: Console) -> None:
     """Dispatch model download based on engine type."""
-    if engine == "llamacpp":
+    if engine == "ollama":
+        ollama_pull(ollama_host_from_env(), model, console)
+    elif engine == "llamacpp":
         repo = spec.metadata.get("hf_repo", "")
         gguf = spec.metadata.get("gguf_file", "")
         if repo and gguf:
