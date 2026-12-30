@@ -19,7 +19,8 @@ Require-Command "node" "winget install OpenJS.NodeJS.LTS"
 Require-Command "npm" "Install Node.js LTS, then reopen PowerShell."
 Require-Command "cargo" "winget install --id Rustlang.Rustup -e"
 
-$nodeMajor = [int]((node -p "process.versions.node.Split('.')[0]") -join "")
+$nodeVersion = node -p "process.versions.node"
+$nodeMajor = [int]($nodeVersion.Split('.')[0])
 if ($nodeMajor -lt 22) {
     throw "Node.js 22 or newer is required. Install the current Node.js LTS and reopen PowerShell."
 }
