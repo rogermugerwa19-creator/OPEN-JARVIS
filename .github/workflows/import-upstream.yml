@@ -40,7 +40,7 @@ jobs:
           7. Test: uv run jarvis ask Hello
           
           Keep your API key private. Never commit it.
-EOF
+          EOF
 
           cat > MIDCRUSH.md <<'EOF'
           # Midcrush Jarvis defaults
@@ -54,7 +54,7 @@ EOF
           
           Ollama remains an optional upstream integration, but is not offered by the Midcrush setup flow.
           Keep API credentials outside the repository.
-EOF
+          EOF
 
           python - <<'PY'
           from pathlib import Path
@@ -116,7 +116,7 @@ EOF
           fi
           cat > .env.example <<'EOF'
           GOOGLE_API_KEY=
-EOF
+          EOF
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
