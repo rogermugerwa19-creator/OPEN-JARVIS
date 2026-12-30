@@ -1,5 +1,5 @@
 import { useReducer, useState, type FormEvent } from 'react';
-import { ArrowLeft, Cpu, Download, Loader2, Server, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Cpu, Download, Loader2, Server, ShieldCheck, Sparkles } from 'lucide-react';
 import {
   resetInferenceSource,
   stageInferenceSource,
@@ -7,8 +7,8 @@ import {
   type InferenceSource,
 } from '../lib/api';
 
-export type InferenceSetupStep = 'choose' | 'ollama' | 'custom';
-export type InferenceSetupAction = 'choose_ollama' | 'choose_custom' | 'back';
+export type InferenceSetupStep = 'choose' | 'ollama' | 'custom' | 'gemini';
+export type InferenceSetupAction = 'choose_ollama' | 'choose_custom' | 'choose_gemini' | 'back';
 export type InferenceSourceSubmission = InferenceSource & { apiKey?: string };
 
 /** Pure navigation state: merely inspecting a source can never start setup. */
@@ -21,6 +21,8 @@ export function inferenceSetupReducer(
       return 'ollama';
     case 'choose_custom':
       return 'custom';
+    case 'choose_gemini':
+      return 'gemini';
     case 'back':
       return 'choose';
     default:
@@ -83,24 +85,24 @@ function SetupFrame({ children }: { children: React.ReactNode }) {
 export function InferenceSourceChooser({
   onChoose,
 }: {
-  onChoose: (source: 'ollama' | 'custom') => void;
+  onChoose: (source: 'gemini' | 'custom') => void;
 }) {
   return (
     <SetupFrame>
       <div className="flex flex-col gap-3">
         <button
           type="button"
-          onClick={() => onChoose('ollama')}
+          onClick={() => onChoose('gemini')}
           className="flex items-start gap-4 p-4 rounded-xl text-left transition-all cursor-pointer"
-          style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
+          style={{ background: 'var(--color-surface)', border: '1px solid var(--color-accent)' }}
         >
-          <Cpu size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--color-accent)' }} />
+          <Sparkles size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--color-accent)' }} />
           <span>
             <span className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
-              Local Ollama
+              Google Gemini Cloud
             </span>
             <span className="block text-xs mt-1" style={{ color: 'var(--color-text-secondary)' }}>
-              Run models on this computer. Requires a separate confirmation before Ollama starts or a model downloads.
+              Connect with your Gemini API key. No Ollama installation or local model downloads.
             </span>
           </span>
         </button>
@@ -110,13 +112,13 @@ export function InferenceSourceChooser({
           className="flex items-start gap-4 p-4 rounded-xl text-left transition-all cursor-pointer"
           style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}
         >
-          <Server size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--color-accent)' }} />
+          <Server size={22} className="shrink-0 mt-0.5" style={{ color: 'var(--color-text-secondary)' }} />
           <span>
             <span className="block text-sm font-semibold" style={{ color: 'var(--color-text)' }}>
-              OpenAI-compatible server
+              Other compatible server
             </span>
             <span className="block text-xs mt-1" style={{ color: 'var(--color-text-secondary)' }}>
-              Connect to LM Studio, vLLM, SGLang, llama.cpp, MLX, or another compatible endpoint. Ollama stays off.
+              Optional connection to LM Studio, vLLM, SGLang, or another OpenAI-compatible endpoint.
             </span>
           </span>
         </button>
@@ -224,6 +226,85 @@ function SetupError({ message }: { message: string }) {
     >
       {message}
     </div>
+  );
+}
+
+export function GeminiSetup({
+  onCancel,
+  onConfirm,
+  busy = false,
+  error = '',
+}: {
+  onCancel: () => void;
+  onConfirm: (source: InferenceSourceSubmission) => void;
+  busy?: boolean;
+  error?: string;
+}) {
+  const [apiKey, setApiKey] = useState('');
+  const [model, setModel] = useState('gemini-2.5-flash');
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    onConfirm({ kind: 'cloud', model, apiKey: apiKey.trim() });
+  };
+
+  const fieldStyle = {
+    background: 'var(--color-surface)',
+    color: 'var(--color-text)',
+    border: '1px solid var(--color-border)',
+  };
+
+  return (
+    <SetupFrame>
+      <BackButton onClick={onCancel} label="Back" disabled={busy} />
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-base font-semibold mb-1" style={{ color: 'var(--color-text)' }}>
+            Connect Google Gemini
+          </h2>
+          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>
+            Enter your API key. It is stored in your computer's secure credential storage.
+          </p>
+        </div>
+        <label className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>
+          Gemini API key
+          <input
+            aria-label="Gemini API key"
+            type="password"
+            required
+            value={apiKey}
+            onChange={(event) => setApiKey(event.target.value)}
+            autoComplete="off"
+            placeholder="Paste your Gemini API key"
+            className="block w-full mt-1.5 px-3 py-2 rounded-lg text-sm outline-none"
+            style={fieldStyle}
+          />
+        </label>
+        <label className="text-xs font-medium" style={{ color: 'var(--color-text-secondary)' }}>
+          Gemini model
+          <select
+            aria-label="Gemini model"
+            value={model}
+            onChange={(event) => setModel(event.target.value)}
+            className="block w-full mt-1.5 px-3 py-2 rounded-lg text-sm outline-none"
+            style={fieldStyle}
+          >
+            <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+            <option value="gemini-2.5-pro">Gemini 2.5 Pro</option>
+          </select>
+        </label>
+        {error && <SetupError message={error} />}
+        <button
+          type="submit"
+          disabled={busy || !apiKey.trim()}
+          className="w-full py-3 px-4 rounded-xl font-semibold text-sm flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50"
+          style={{ background: 'var(--color-accent)', color: 'white' }}
+        >
+          {busy && <Loader2 size={16} className="animate-spin" />}
+          {busy ? 'Connecting to Gemini...' : 'Save key and connect'}
+        </button>
+      </form>
+    </SetupFrame>
   );
 }
 
@@ -367,6 +448,16 @@ export function InferenceSourceSetup({ onStarted }: { onStarted: () => void }) {
       />
     );
   }
+  if (step === 'gemini') {
+    return (
+      <GeminiSetup
+        busy={busy}
+        error={error}
+        onCancel={() => dispatch('back')}
+        onConfirm={(source) => void begin(source)}
+      />
+    );
+  }
   if (step === 'custom') {
     return (
       <CustomEndpointSetup
@@ -379,7 +470,7 @@ export function InferenceSourceSetup({ onStarted }: { onStarted: () => void }) {
   }
   return (
     <InferenceSourceChooser
-      onChoose={(source) => dispatch(source === 'ollama' ? 'choose_ollama' : 'choose_custom')}
+      onChoose={(source) => dispatch(source === 'gemini' ? 'choose_gemini' : 'choose_custom')}
     />
   );
 }
