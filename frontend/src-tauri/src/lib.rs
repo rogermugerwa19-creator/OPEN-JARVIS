@@ -151,25 +151,6 @@ fn boot_plan(cfg: &InferenceConfig, ram_gb: f64) -> BootPlan {
                 ],
             }
         }
-        SourceKind::Cloud => {
-            let model = cfg
-                .model
-                .clone()
-                .unwrap_or_else(|| "gemini-2.5-flash".to_string());
-            BootPlan {
-                launch_ollama: false,
-                model_to_pull: None,
-                engine_host: None,
-                serve_args: vec![
-                    "--engine".into(),
-                    "cloud".into(),
-                    "--model".into(),
-                    model,
-                    "--agent".into(),
-                    "orchestrator".into(),
-                ],
-            }
-        }
         SourceKind::Custom => {
             let engine = cfg
                 .engine
@@ -545,7 +526,6 @@ impl SetupStatus {
             detail: "Initializing...".into(),
             source: match cfg.kind {
                 SourceKind::Ollama => "ollama",
-                SourceKind::Cloud => "cloud",
                 SourceKind::Custom => "custom",
             }
             .into(),
@@ -1201,7 +1181,6 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
         *s = SetupStatus::starting(&cfg);
         s.source = match cfg.kind {
             SourceKind::Ollama => "ollama",
-            SourceKind::Cloud => "cloud",
             SourceKind::Custom => "custom",
         }
         .into();
@@ -1334,7 +1313,7 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             s.model_ready = true;
             s.detail = "Model ready.".into();
         }
-    } else if matches!(cfg.kind, SourceKind::Custom) {
+    } else {
         // Custom OpenAI-compatible endpoint: never start Ollama, never download.
         let host = plan
             .engine_host
@@ -1375,16 +1354,6 @@ async fn boot_backend(backend: SharedBackend, status: SharedStatus) {
             s.model_ready = true;
             s.detail = "Connected to custom endpoint.".into();
         }
-    } else {
-        // Gemini Cloud: no local model server or model download is required.
-        let mut s = status.lock().await;
-        s.phase = "model".into();
-        s.detail = format!(
-            "Preparing Google Gemini ({})...",
-            cfg.model.as_deref().unwrap_or("gemini-2.5-flash")
-        );
-        s.ollama_ready = true;
-        s.model_ready = true;
     }
 
     // Phase 3: Start jarvis serve
@@ -2649,7 +2618,6 @@ async fn set_inference_source(
 ) -> Result<(), String> {
     let kind = match kind.as_str() {
         "ollama" => SourceKind::Ollama,
-        "cloud" => SourceKind::Cloud,
         "custom" => SourceKind::Custom,
         other => return Err(format!("Unknown inference source kind: {:?}", other)),
     };
@@ -2717,7 +2685,6 @@ async fn delete_ollama_model(model_name: String) -> Result<serde_json::Value, St
 #[serde(rename_all = "lowercase")]
 enum SourceKind {
     Ollama,
-    Cloud,
     Custom,
 }
 
@@ -2771,18 +2738,13 @@ struct PendingInferenceCredential {
 
 impl PendingInferenceCredential {
     fn for_config(cfg: &InferenceConfig) -> Option<Self> {
-        if cfg.confirmed {
+        if cfg.confirmed || !matches!(cfg.kind, SourceKind::Custom) {
             return None;
         }
-        let target_key = match cfg.kind {
-            SourceKind::Cloud => "GEMINI_API_KEY".to_string(),
-            SourceKind::Custom => {
-                let engine = cfg.engine.as_deref().unwrap_or(CUSTOM_FALLBACK_ENGINE);
-                engine_api_key_name(engine)
-            }
-            SourceKind::Ollama => return None,
-        };
-        Some(Self { target_key })
+        let engine = cfg.engine.as_deref().unwrap_or(CUSTOM_FALLBACK_ENGINE);
+        Some(Self {
+            target_key: engine_api_key_name(engine),
+        })
     }
 }
 
@@ -2813,12 +2775,10 @@ fn persist_confirmed_inference_config_at(
     let Some(api_key) = api_key else {
         return write_inference_config_at(cfg, path);
     };
-    let target_key = match cfg.kind {
-        SourceKind::Cloud => "GEMINI_API_KEY".to_string(),
-        SourceKind::Custom => {
-            engine_api_key_name(cfg.engine.as_deref().unwrap_or(CUSTOM_FALLBACK_ENGINE))
-        }
-        SourceKind::Ollama => return write_inference_config_at(cfg, path),
+    let Some(target_key) = (matches!(cfg.kind, SourceKind::Custom))
+        .then(|| engine_api_key_name(cfg.engine.as_deref().unwrap_or(CUSTOM_FALLBACK_ENGINE)))
+    else {
+        return write_inference_config_at(cfg, path);
     };
 
     let previous = store
@@ -2861,7 +2821,7 @@ fn stage_pending_inference_config_at(
     store
         .set(PENDING_INFERENCE_API_KEY, "")
         .map_err(|err| format!("Could not clear a pending API key: {}", err))?;
-    if matches!(cfg.kind, SourceKind::Custom | SourceKind::Cloud) {
+    if matches!(cfg.kind, SourceKind::Custom) {
         if let Some(api_key) = api_key {
             store
                 .set(PENDING_INFERENCE_API_KEY, api_key)

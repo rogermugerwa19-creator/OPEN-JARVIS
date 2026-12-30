@@ -167,7 +167,7 @@ export interface SetupStatus {
   server_ready: boolean;
   model_ready: boolean;
   error: string | null;
-  source: 'unconfigured' | 'ollama' | 'cloud' | 'custom';
+  source: 'unconfigured' | 'ollama' | 'custom';
   requires_source: boolean;
 }
 
@@ -1220,7 +1220,7 @@ export async function denyAction(actionId: string): Promise<void> {
 // ---------------------------------------------------------------------------
 
 export type InferenceSource = {
-  kind: 'ollama' | 'cloud' | 'custom';
+  kind: 'ollama' | 'custom';
   model?: string;
   host?: string;
   engine?: string;
